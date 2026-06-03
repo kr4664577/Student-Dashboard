@@ -1,36 +1,52 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Next-Gen Learning Dashboard
 
-## Getting Started
+A high-fidelity student learning dashboard prototype. Built with Next.js (App Router), Tailwind CSS, Framer Motion, and Supabase.
 
-First, run the development server:
+## Architecture & Technical Decisions
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- **Framework**: Next.js (App Router) for optimization, server layout caching, and robust route structures.
+- **Database/BaaS**: Supabase (PostgreSQL) for live course retrieval.
+- **Styling**: Tailwind CSS for responsive grid layouts.
+- **Animations**: Framer Motion for staggered entrances, interactive spring-based card hover triggers, and layout-preserving highlights.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Server / Client Component Split
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+To maximize performance and keep the project architecture secure, the component tree is split at the container boundary:
+- **Server Components (RSC)**: `src/app/page.tsx` fetches the courses list directly from the Supabase database. Database queries run securely on the server without exposing anon credentials or private parameters to the client.
+- **Client Components (RCC)**: `DashboardContainer.tsx` receives the server-fetched course data and manages active tab states, sidebar collapse toggles, and Framer Motion layouts. Interactive components (`Sidebar.tsx`, `CourseCard.tsx`, `ActivityTile.tsx`) are marked with `"use client"` to handle spring physics, tooltips, and state-driven style shifts.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Interaction Details
 
-## Learn More
+1. **Staggered Page Entrance**: Bento cards translate up slightly (GPU-accelerated `translateY`) and fade in sequentially on page load, avoiding layout repaints.
+2. **Spring Physics**: Hover cards utilize natural spring animations (`type: "spring"`, `stiffness: 300`, `damping: 20`) for a responsive, tactile feedback cycle.
+3. **Responsive Navigation Layout**:
+   - **Desktop (>1024px)**: Full sticky left sidebar layout with expanding labels and toggle buttons.
+   - **Tablet (768px-1024px)**: Sidebar shrinks to icon-only view automatically. Bento layout shifts to a 2-column format.
+   - **Mobile (<768px)**: Sidebar transitions to a floating bottom navigation bar. Bento grid stacks into a single vertical scroll stream.
 
-To learn more about Next.js, take a look at the following resources:
+## Setup Instructions
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. **Clone the repository and install dependencies**:
+   ```bash
+   npm install
+   ```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+2. **Configure environment variables**:
+   Create a `.env.local` file in the root directory (refer to `.env.example`):
+   ```env
+   NEXT_PUBLIC_SUPABASE_URL=your-supabase-url
+   NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
+   ```
 
-## Deploy on Vercel
+3. **Initialize Database Tables**:
+   Execute the query found in `schema.sql` inside the Supabase SQL editor to create the `courses` table and seed mock entries.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+4. **Run the Development Server**:
+   ```bash
+   npm run dev
+   ```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Development Challenges & Resolutions
+
+- **Preventing Layout Shifts**: Designed custom loader skeletons matching bento cell sizes exactly to avoid Layout Shifts (CLS) during transition periods.
+- **Database Connection Failures**: If environment variables are missing or a query times out, the system degrades gracefully. It triggers a sandbox mode featuring local mock data and displays a warning banner to developers, keeping the dashboard functional.
